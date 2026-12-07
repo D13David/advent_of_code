@@ -28,16 +28,15 @@ int main() {
     auto const indexOf = [&](std::string const& name) { return std::ranges::lower_bound(names, name) - names.begin(); };
     auto const coordinates = [](std::string const& text) { return std::pair{std::stod(text), std::stod(text.substr(text.find(',') + 1))}; };
 
-    // one row per instruction: coefficients for every name, followed by the x and y constants
     auto const equation = [&](std::vector<std::string> const& words) {
         std::vector<double> row(names.size() + 2);
         auto const constants = std::tie(row.end()[-2], row.back());
 
-        if (words[2] == "at")                // A is at x,y          ->  A = (x,y)
+        if (words[2] == "at")
             row[indexOf(words[0])] = 1, constants = coordinates(words[3]);
-        else if (words[2] == "between")      // A is between B and C ->  2A - B - C = 0
+        else if (words[2] == "between")
             row[indexOf(words[0])] += 2, row[indexOf(words[3])] -= 1, row[indexOf(words[5])] -= 1;
-        else                                 // A is dx,dy from B    ->  A - B = (dx,dy)
+        else
             row[indexOf(words[0])] += 1, row[indexOf(words[4])] -= 1, constants = coordinates(words[2]);
 
         return row;
@@ -45,7 +44,6 @@ int main() {
 
     auto matrix = instructions | std::views::transform(equation) | std::ranges::to<std::vector>();
 
-    // Gauss-Jordan elimination: afterwards every determined name has a row with a single 1 in its column
     auto rank = 0uz;
     for (auto const column : std::views::iota(0uz, names.size())) {
         auto const pivot = std::ranges::max_element(matrix | std::views::drop(rank), {}, [&](auto const& row) { return std::abs(row[column]); });
